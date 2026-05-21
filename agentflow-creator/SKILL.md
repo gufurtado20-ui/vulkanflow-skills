@@ -448,17 +448,18 @@ send_and_wait() {
     -d "{\"sessionId\":\"$session\",\"contactName\":\"Teste $name\",\"message\":\"$msg\",\"messageId\":\"wc-$session-$RANDOM\"}" \
     > /dev/null
 
-  # 2. Aguarda resposta do agente (polling — webhook de saida é assincrono)
+  # 2. Aguarda resposta do agente (polling — agente debounce ~10s por padrao,
+  # entao precisamos esperar pelo menos 12-15s. 25s da margem confortavel).
   local response=""
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+  for i in $(seq 1 25); do
     sleep 1
     response=$(curl -s "$VF_API/channels/widget/messages/$session" | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(d[0]['text'] if d else '')" 2>/dev/null || true)
     [ -n "$response" ] && break
   done
   if [ -z "$response" ]; then
-    echo "← (sem resposta em 15s)"
+    echo "← (sem resposta em 25s)"
   else
-    echo "← $response"
+    echo "← (${i}s) $response"
   fi
 }
 
